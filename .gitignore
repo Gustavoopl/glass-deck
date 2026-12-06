@@ -1,0 +1,21 @@
+# Dados locais (PIN, sessões, ícones) — nunca publicar
+data/
+server.log
+node_modules/
+.DS_Store
+
+# Sem fotos, vídeos ou pacotes no repositório
+docs/
+glass-deck/
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.heic
+*.mp4
+*.mov
+
+# Arquivos pessoais
+PORTFOLIO.md
+DIVULGACAO.md

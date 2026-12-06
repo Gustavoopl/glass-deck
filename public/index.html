@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<!-- Glass Deck — Copyright (c) 2026 Gustavo Pinheiro de Lima. Todos os direitos reservados. Veja LICENSE. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Deck">
+<meta name="theme-color" content="#eef1f6">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Glass Deck</title>
+<style>
+:root{
+  --bg:#eef1f6;
+  --glass:rgba(255,255,255,.055);
+  --glass-hi:rgba(255,255,255,.16);
+  --line:rgba(255,255,255,.75);
+  --text:#1b1f27;
+  --muted:rgba(35,42,58,.55);
+  --ok:#1fbf6a;
+  --err:#ee3d48;
+  --r:26px;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --frost:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.012 .03' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --safe-l:env(safe-area-inset-left,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;overscroll-behavior:none}
+body{
+  font:500 15px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  touch-action:manipulation;-webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- fundo: manchas de cor para o vidro refratar ---------- */
+.bg{position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(38% 42% at 18% 28%, rgba(16,163,127,.22), transparent 70%),
+    radial-gradient(34% 40% at 82% 22%, rgba(217,119,87,.24), transparent 70%),
+    radial-gradient(40% 46% at 50% 85%, rgba(74,108,247,.22), transparent 70%),
+    radial-gradient(30% 34% at 88% 80%, rgba(29,185,84,.18), transparent 70%),
+    radial-gradient(28% 30% at 10% 85%, rgba(170,120,255,.16), transparent 70%),
+    var(--bg);
+  animation:drift 26s ease-in-out infinite alternate;
+}
+.bg::after{content:"";position:absolute;inset:0;background:var(--noise);opacity:.08;mix-blend-mode:soft-light}
+@keyframes drift{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(-4%,3%,0) rotate(6deg)}}
+
+/* ---------- vidro tosco ---------- */
+.glass{
+  position:relative;isolation:isolate;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.78) 0%, rgba(255,255,255,.5) 38%, rgba(255,255,255,.42) 62%, rgba(255,255,255,.62) 100%);
+  -webkit-backdrop-filter:blur(22px) saturate(160%) brightness(1.06);
+  backdrop-filter:blur(22px) saturate(160%) brightness(1.06);
+  border:1px solid var(--line);
+  border-top-color:rgba(255,255,255,.95);
+  border-left-color:rgba(255,255,255,.9);
+  border-bottom-color:rgba(190,198,214,.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,1),
+    inset 1px 0 0 rgba(255,255,255,.6),
+    inset 0 -14px 30px -10px rgba(140,150,175,.28),
+    0 14px 32px -14px rgba(40,50,80,.32);
+  border-radius:var(--r);
+  overflow:hidden;
+}
+.glass::before{ /* grão e textura fosca irregular */
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:var(--noise), var(--frost);
+  background-size:180px 180px, 300px 300px;
+  opacity:.22;mix-blend-mode:soft-light;
+}
+
+/* ---------- topo ---------- */
+.top{position:fixed;z-index:3;top:0;left:0;right:0;height:30px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 calc(16px + var(--safe-r)) 0 calc(18px + var(--safe-l));font-size:12px;color:var(--muted);letter-spacing:.02em}
+.status{display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.off{background:var(--err);box-shadow:0 0 8px var(--err)}
+.iconbtn{width:30px;height:24px;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:8px}
+.iconbtn:active{background:rgba(0,0,0,.06)}
+.iconbtn svg{width:17px;height:17px}
+
+/* ---------- grade 3x2 ---------- */
+.deck{
+  position:fixed;z-index:1;inset:30px calc(14px + var(--safe-r)) 14px calc(14px + var(--safe-l));
+  display:grid;grid-template-columns:repeat(var(--cols,3),1fr);grid-template-rows:repeat(var(--rows,2),1fr);gap:var(--gap,12px);
+}
+.key{
+  --c:#8899aa;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%;
+  border:1px solid var(--line);cursor:pointer;
+  transition:transform .28s cubic-bezier(.2,.9,.3,1.4), box-shadow .3s;
+  will-change:transform;
+}
+.key::after{ /* brilho da cor do app vindo de baixo + reflexo diagonal */
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(70% 60% at 50% 115%, var(--c-a), transparent 70%),
+    linear-gradient(115deg, transparent 30%, rgba(255,255,255,.07) 40%, transparent 47%);
+  opacity:.9;transition:opacity .3s;
+}
+.key .ico{
+  height:46%;aspect-ratio:1;max-width:60%;object-fit:contain;
+  filter:drop-shadow(0 8px 14px rgba(40,50,80,.28));
+  transition:transform .35s cubic-bezier(.2,.9,.3,1.5);pointer-events:none;
+}
+.key .lbl{font-size:clamp(12px,3.6vh,16px);font-size:var(--lbl,clamp(12px,3.6vh,16px));font-weight:600;letter-spacing:.01em;color:rgba(27,31,39,.85);
+  text-shadow:0 1px 0 rgba(255,255,255,.8);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90%}
+.key.pressed{transform:scale(.93);transition-duration:.08s}
+.key.pressed .ico{transform:scale(.9)}
+.key.busy .ico{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.92);opacity:.75}}
+.key.ok{box-shadow:0 0 0 2px var(--ok), 0 0 28px -4px var(--ok), inset 0 1px 0 #fff}
+.key.ok .ico{animation:pop .5s cubic-bezier(.2,.9,.3,1.6)}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.key.err{box-shadow:0 0 0 2px var(--err), 0 0 28px -4px var(--err);animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.ripple{position:absolute;z-index:-1;border-radius:50%;pointer-events:none;width:20px;height:20px;margin:-10px 0 0 -10px;
+  background:radial-gradient(circle, rgba(255,255,255,.9), var(--c-a) 45%, transparent 70%);
+  animation:ripple .65s ease-out forwards}
+@keyframes ripple{from{transform:scale(0);opacity:1}to{transform:scale(28);opacity:0}}
+.badge{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font-size:13px;font-weight:800;color:#06110a;transform:scale(0);transition:transform .3s cubic-bezier(.2,.9,.3,1.6)}
+.key.ok .badge{background:var(--ok);transform:scale(1)}
+.key.err .badge{background:var(--err);color:#fff;transform:scale(1)}
+.key.missing .ico{opacity:.35;filter:grayscale(1)}
+
+/* ---------- aviso ---------- */
+.toast{position:fixed;z-index:20;left:50%;top:10px;transform:translate(-50%,-140%);
+  padding:9px 16px 9px 12px;border-radius:999px;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;
+  transition:transform .4s cubic-bezier(.2,.9,.3,1.25);max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translate(-50%,0)}
+.toast i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;flex:none}
+.toast.ok i{background:var(--ok);color:#06110a}
+.toast.err i{background:var(--err);color:#fff}
+.toast.info i{background:rgba(0,0,0,.12)}
+
+/* ---------- PIN ---------- */
+.screen{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:16px calc(16px + var(--safe-r)) 16px calc(16px + var(--safe-l))}
+.screen.on{display:flex}
+.login{display:flex;align-items:center;gap:34px;padding:22px 30px}
+.login h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.login p{color:var(--muted);font-size:13px;margin-top:6px;max-width:200px}
+.dots{display:flex;gap:12px;margin-top:20px}
+.dots span{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(35,42,58,.4);transition:background .15s, transform .15s}
+.dots span.f{background:#1b1f27;border-color:#1b1f27;transform:scale(1.1)}
+.dots.bad{animation:shake .42s}
+.dots.bad span{border-color:var(--err)}
+.pad{display:grid;grid-template-columns:repeat(3,62px);gap:9px}
+.pad button{height:min(54px,13vh);border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.6);font-size:22px;font-weight:500;
+  box-shadow:inset 0 1px 0 #fff, 0 4px 10px -6px rgba(40,50,80,.3);transition:transform .08s, background .15s}
+.pad button:active{transform:scale(.92);background:rgba(255,255,255,.95)}
+.pad .ghost{background:none;border-color:transparent;box-shadow:none;font-size:15px;color:var(--muted)}
+
+/* ---------- retrato ---------- */
+.rotate{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(238,241,246,.9);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--muted);font-size:15px;text-align:center;padding:30px}
+.rotate svg{width:64px;height:64px;animation:turn 2.2s ease-in-out infinite}
+@keyframes turn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){ .rotate{display:flex} }
+
+/* ---------- editor ---------- */
+.editor{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;background:rgba(238,241,246,.55);
+  -webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%)}
+.editor.on{display:flex}
+.ebar{display:flex;align-items:center;justify-content:space-between;padding:10px calc(14px + var(--safe-r)) 8px calc(16px + var(--safe-l));gap:10px}
+.ebar h2{font-size:17px;font-weight:700}
+.ebar .acts{display:flex;gap:8px}
+.btn{height:34px;padding:0 15px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.6);font-weight:600;font-size:14px}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:#1b1f27;color:#fff;border-color:transparent}
+.btn.small{height:28px;padding:0 10px;font-size:12px;border-radius:9px}
+.elist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px calc(14px + var(--safe-r)) 18px calc(14px + var(--safe-l));
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;grid-auto-rows:max-content}
+.elist > .slot{flex-shrink:0;min-height:max-content}
+.slot{--r:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.slot .head{display:flex;align-items:center;gap:10px}
+.slot .pick{width:52px;height:52px;flex:none;border-radius:14px;border:1px dashed rgba(35,42,58,.3);background:rgba(255,255,255,.5);display:grid;place-items:center;overflow:hidden;position:relative}
+.slot .pick img{width:44px;height:44px;object-fit:contain}
+.slot .pick input{position:absolute;inset:0;opacity:0}
+.slot .rm{width:26px;height:26px;flex:none;border-radius:8px;border:1px solid rgba(35,42,58,.14);background:rgba(255,255,255,.6);color:var(--err);font-size:14px;font-weight:700;align-self:flex-start}
+.slot.add{align-items:center;justify-content:center;min-height:150px;border-style:dashed;color:var(--muted);font-weight:600;font-size:15px;gap:6px}
+.slot.add b{font-size:30px;font-weight:300;line-height:1}
+.slot .num{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.field{width:100%;height:32px;border-radius:10px;border:1px solid rgba(35,42,58,.14);background:rgba(255,255,255,.7);padding:0 10px;font-size:14px;outline:none;-webkit-appearance:none;appearance:none}
+.field:focus{border-color:rgba(35,42,58,.4)}
+select.field{padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,#556 50%),linear-gradient(135deg,#556 50%,transparent 50%);
+  background-position:calc(100% - 15px) 14px,calc(100% - 10px) 14px;background-size:5px 5px;background-repeat:no-repeat}
+.row{display:flex;gap:8px;align-items:center}
+.row .field{flex:1}
+input[type=color]{width:32px;height:32px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px;flex:none}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:7px}
+.hint{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<!-- topo -->
+<div class="top" id="top" hidden>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusTxt">Mac conectado</span></div>
+  <div>
+    <button class="iconbtn" id="editBtn" aria-label="Editar botões">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- deck -->
+<main class="deck" id="deck" hidden></main>
+
+<!-- PIN -->
+<section class="screen" id="loginScreen">
+  <div class="glass login">
+    <div>
+      <h1>Glass Deck</h1>
+      <p>Digite o PIN que aparece no terminal do Mac.</p>
+      <div class="dots" id="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <div class="pad" id="pad"></div>
+  </div>
+</section>
+
+<!-- editor -->
+<section class="editor" id="editor">
+  <div class="ebar">
+    <h2>Editar botões</h2>
+    <div class="acts">
+      <button class="btn" id="cancelEdit">Cancelar</button>
+      <button class="btn primary" id="saveEdit">Salvar</button>
+    </div>
+  </div>
+  <div class="elist" id="elist"></div>
+</section>
+
+<div class="toast glass" id="toast"><i></i><span></span></div>
+
+<div class="rotate">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg>
+  Gire o celular para deitado
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var TOKEN_KEY = 'glassdeck.token';
+  var token = localStorage.getItem(TOKEN_KEY) || '';
+  var buttons = [];
+
+  // ---------------- API
+  function api(method, url, body){
+    var opts = { method: method, headers: { 'X-Token': token } };
+    if (body !== undefined){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    return fetch(url, opts).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(data){
+        if (r.status === 401 && url !== '/api/login'){ showLogin(); throw new Error(data.error || 'Sessão expirada'); }
+        if (!r.ok) { var e = new Error(data.error || ('Erro ' + r.status)); e.data = data; throw e; }
+        setOnline(true);
+        return data;
+      });
+    }, function(err){ setOnline(false); throw new Error('Sem conexão com o Mac'); });
+  }
+
+  function setOnline(on){
+    $('dot').classList.toggle('off', !on);
+    $('statusTxt').textContent = on ? 'Mac conectado' : 'Reconectando…';
+    if (!on) scheduleRetry();
+  }
+
+  // Reconecta sozinho: tenta de novo a cada 2s enquanto o Mac não responde.
+  var retryTimer = null;
+  function scheduleRetry(){
+    if (retryTimer || !token) return;
+    retryTimer = setTimeout(function(){ retryTimer = null; start(true); }, 2000);
+  }
+
+  // ---------------- aviso
+  var toastTimer;
+  function toast(kind, msg){
+    var t = $('toast');
+    t.className = 'toast glass show ' + kind;
+    t.querySelector('i').textContent = kind === 'ok' ? '✓' : kind === 'err' ? '!' : '•';
+    t.querySelector('span').textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, kind === 'err' ? 3200 : 1800);
+  }
+
+  // ---------------- cor
+  function hexA(hex, a){
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n>>16&255) + ',' + (n>>8&255) + ',' + (n&255) + ',' + a + ')';
+  }
+
+  // ---------------- PIN
+  var pin = '';
+  function buildPad(){
+    var keys = ['1','2','3','4','5','6','7','8','9','limpar','0','⌫'];
+    var pad = $('pad');
+    keys.forEach(function(k){
+      var b = document.createElement('button');
+      b.textContent = k;
+      if (k.length > 1) b.className = 'ghost';
+      b.addEventListener('click', function(){
+        if (k === '⌫') pin = pin.slice(0, -1);
+        else if (k === 'limpar') pin = '';
+        else if (pin.length < 6) pin += k;
+        drawDots();
+        if (pin.length === 6) submitPin();
+      });
+      pad.appendChild(b);
+    });
+  }
+  function drawDots(){
+    var s = $('dots').children;
+    for (var i = 0; i < s.length; i++) s[i].classList.toggle('f', i < pin.length);
+  }
+  function submitPin(){
+    var p = pin;
+    api('POST', '/api/login', { pin: p }).then(function(d){
+      token = d.token; localStorage.setItem(TOKEN_KEY, token);
+      pin = ''; drawDots();
+      start();
+    }).catch(function(e){
+      var dots = $('dots');
+      dots.classList.remove('bad'); void dots.offsetWidth; dots.classList.add('bad');
+      setTimeout(function(){ pin = ''; drawDots(); dots.classList.remove('bad'); }, 450);
+      toast('err', e.message);
+    });
+  }
+  function showLogin(){
+    token = ''; localStorage.removeItem(TOKEN_KEY);
+    $('deck').hidden = true; $('top').hidden = true;
+    $('editor').classList.remove('on');
+    $('loginScreen').classList.add('on');
+  }
+
+  // ---------------- deck
+  function render(){
+    var deck = $('deck');
+    deck.innerHTML = '';
+    var n = buttons.length;
+    var cols = n <= 3 ? n : n === 4 ? 2 : n <= 9 ? 3 : 4;
+    var rows = Math.ceil(n / cols);
+    deck.style.setProperty('--cols', cols);
+    deck.style.setProperty('--rows', rows);
+    deck.style.setProperty('--gap', rows >= 3 ? '10px' : '12px');
+    deck.style.setProperty('--lbl', rows >= 3 ? 'clamp(11px,3.2vh,15px)' : 'clamp(12px,3.6vh,16px)');
+    buttons.forEach(function(b){
+      var k = document.createElement('button');
+      k.className = 'key glass';
+      k.style.setProperty('--c', b.color);
+      k.style.setProperty('--c-a', hexA(b.color, .5));
+      k.innerHTML = '<img class="ico" alt=""><span class="lbl"></span><span class="badge"></span>';
+      k.querySelector('img').src = b.icon;
+      k.querySelector('img').onerror = function(){ k.classList.add('missing'); };
+      k.querySelector('.lbl').textContent = b.label;
+      bindKey(k, b);
+      deck.appendChild(k);
+    });
+  }
+
+  function bindKey(k, b){
+    var busy = false;
+    function down(e){
+      k.classList.add('pressed');
+      var r = k.getBoundingClientRect();
+      var p = (e.touches && e.touches[0]) || e;
+      var rip = document.createElement('span');
+      rip.className = 'ripple';
+      rip.style.left = (p.clientX - r.left) + 'px';
+      rip.style.top = (p.clientY - r.top) + 'px';
+      k.appendChild(rip);
+      setTimeout(function(){ rip.remove(); }, 700);
+    }
+    function up(){ k.classList.remove('pressed'); }
+    k.addEventListener('pointerdown', down);
+    k.addEventListener('pointerup', up);
+    k.addEventListener('pointercancel', up);
+    k.addEventListener('pointerleave', up);
+    k.addEventListener('click', function(){
+      if (busy) return;
+      busy = true;
+      k.classList.remove('ok','err'); k.classList.add('busy');
+      var badge = k.querySelector('.badge');
+      api('POST', '/api/launch', { id: b.id }).then(function(){
+        badge.textContent = '✓';
+        k.classList.add('ok');
+        toast('ok', b.label + ' aberto');
+      }).catch(function(e){
+        badge.textContent = '!';
+        void k.offsetWidth;
+        k.classList.add('err');
+        toast('err', b.label + ': ' + ((e.data && e.data.error) || e.message));
+      }).then(function(){
+        k.classList.remove('busy');
+        setTimeout(function(){ k.classList.remove('ok','err'); busy = false; }, 1300);
+      });
+    });
+  }
+
+  function start(quiet){
+    $('loginScreen').classList.remove('on');
+    return api('GET', '/api/buttons').then(function(d){
+      var changed = JSON.stringify(d.buttons) !== JSON.stringify(buttons);
+      buttons = d.buttons;
+      if (changed || $('deck').hidden) render();
+      $('deck').hidden = false; $('top').hidden = false;
+    }).catch(function(e){
+      if (!token) return;
+      $('top').hidden = false;
+      if (buttons.length) $('deck').hidden = false;
+      if (!quiet) toast('err', e.message);
+      scheduleRetry();
+    });
+  }
+
+  // ---------------- editor
+  var draft = [], apps = [];
+  function openEditor(){
+    draft = buttons.map(function(b){ return { id: b.id, label: b.label, appPath: b.appPath, color: b.color, customIcon: b.customIcon, icon: b.icon }; });
+    $('editor').classList.add('on');
+    renderEditor();
+    if (!apps.length) api('GET', '/api/apps').then(function(d){ apps = d.apps; renderEditor(); }).catch(function(e){ toast('err', e.message); });
+  }
+  function renderEditor(){
+    var list = $('elist');
+    list.innerHTML = '';
+    draft.forEach(function(d, i){
+      var el = document.createElement('div');
+      el.className = 'glass slot';
+      el.innerHTML =
+        '<div class="head">' +
+          '<label class="pick"><img alt=""><input type="file" accept="image/*"></label>' +
+          '<div style="flex:1;min-width:0"><div class="num">Botão ' + (i+1) + '</div>' +
+          '<input class="field lbl" maxlength="24" placeholder="Nome"></div>' +
+          (draft.length > 1 ? '<button class="rm" aria-label="Remover">✕</button>' : '') +
+        '</div>' +
+        '<select class="field app"></select>' +
+        '<div class="row"><input type="color" class="color"><button class="btn small reset">Usar logo do app</button></div>' +
+        '<div class="hint">Toque no ícone para trocar a imagem</div>';
+      var img = el.querySelector('img');
+      img.src = d.customIconData || d.icon || '';
+      el.querySelector('.lbl').value = d.label;
+      el.querySelector('.lbl').addEventListener('input', function(e){ d.label = e.target.value; });
+      el.querySelector('.color').value = d.color;
+      el.querySelector('.color').addEventListener('input', function(e){ d.color = e.target.value; });
+
+      var sel = el.querySelector('.app');
+      var hasCurrent = false;
+      var opts = apps.length ? apps : [{ name: d.appPath.split('/').pop().replace(/\.app$/, ''), path: d.appPath }];
+      opts.forEach(function(a){
+        var o = document.createElement('option');
+        o.value = a.path; o.textContent = a.name;
+        if (a.path === d.appPath){ o.selected = true; hasCurrent = true; }
+        sel.appendChild(o);
+      });
+      if (!hasCurrent){
+        var o = document.createElement('option');
+        o.value = d.appPath; o.textContent = d.appPath.split('/').pop() + ' (não encontrado)'; o.selected = true;
+        sel.insertBefore(o, sel.firstChild);
+      }
+      sel.addEventListener('change', function(){
+        var oldName = d.appPath.split('/').pop().replace(/\.app$/, '');
+        d.appPath = sel.value;
+        var newName = sel.options[sel.selectedIndex].textContent;
+        if (!d.label || d.label === oldName || buttons.some(function(b){ return b.label === d.label; })) {
+          d.label = newName; el.querySelector('.lbl').value = newName;
+        }
+        if (!d.customIconData && !d.customIcon) { img.style.opacity = .4; d.icon = ''; img.removeAttribute('src'); }
+      });
+
+      el.querySelector('input[type=file]').addEventListener('change', function(e){
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        fileToPng(f).then(function(url){ d.customIconData = url; d.customIcon = true; img.src = url; img.style.opacity = 1; })
+          .catch(function(){ toast('err', 'Não consegui ler a imagem'); });
+      });
+      var rm = el.querySelector('.rm');
+      if (rm) rm.addEventListener('click', function(){
+        draft.splice(i, 1); renderEditor();
+      });
+      el.querySelector('.reset').addEventListener('click', function(){
+        d.customIcon = false; delete d.customIconData;
+        img.removeAttribute('src'); img.style.opacity = .4;
+        toast('info', 'Vai usar a logo do app ao salvar');
+      });
+      list.appendChild(el);
+    });
+    if (draft.length < 12){
+      var add = document.createElement('button');
+      add.className = 'glass slot add';
+      add.innerHTML = '<b>+</b>Adicionar botão';
+      add.addEventListener('click', function(){
+        if (!apps.length){ toast('info', 'Carregando lista de apps…'); return; }
+        var a = apps[0];
+        draft.push({ label: a.name, appPath: a.path, color: '#8899aa', customIcon: false, icon: '' });
+        renderEditor();
+        list.scrollTop = list.scrollHeight;
+      });
+      list.appendChild(add);
+    }
+  }
+  function fileToPng(file){
+    return new Promise(function(res, rej){
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function(){
+        var s = 256, c = document.createElement('canvas');
+        c.width = c.height = s;
+        var x = c.getContext('2d');
+        var k = Math.min(s / im.width, s / im.height);
+        var w = im.width * k, h = im.height * k;
+        x.drawImage(im, (s - w) / 2, (s - h) / 2, w, h);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL('image/png'));
+      };
+      im.onerror = rej;
+      im.src = url;
+    });
+  }
+  function saveEditor(){
+    var payload = draft.map(function(d){
+      var o = { id: d.id, label: d.label, appPath: d.appPath, color: d.color, customIcon: !!d.customIcon };
+      if (d.customIconData) o.customIconData = d.customIconData;
+      return o;
+    });
+    $('saveEdit').disabled = true;
+    api('PUT', '/api/buttons', { buttons: payload }).then(function(d){
+      buttons = d.buttons; render();
+      $('editor').classList.remove('on');
+      toast('ok', 'Botões salvos');
+    }).catch(function(e){ toast('err', e.message); })
+      .then(function(){ $('saveEdit').disabled = false; });
+  }
+
+  $('editBtn').addEventListener('click', openEditor);
+  $('cancelEdit').addEventListener('click', function(){ $('editor').classList.remove('on'); });
+  $('saveEdit').addEventListener('click', saveEditor);
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+  document.addEventListener('touchmove', function(e){ if (!e.target.closest('.elist')) e.preventDefault(); }, { passive: false });
+  // Ao abrir/voltar para o app, confere a conexão na hora; enquanto aberto, a cada 8s.
+  function wake(){ if (!document.hidden && token) start(true); }
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('pageshow', wake);
+  window.addEventListener('online', wake);
+  setInterval(function(){ if (!document.hidden && token && !retryTimer) api('GET', '/api/buttons').catch(function(){}); }, 8000);
+
+  buildPad();
+  if (token) start(); else showLogin();
+})();
+</script>
+</body>
+</html>
