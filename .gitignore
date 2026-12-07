@@ -4,7 +4,7 @@ server.log
 node_modules/
 .DS_Store
 
-# Sem fotos, vídeos ou pacotes no repositório
+# Sem fotos, vídeos ou pacotes no repositório (exceto as imagens do README)
 docs/
 glass-deck/
 *.zip
@@ -15,6 +15,8 @@ glass-deck/
 *.heic
 *.mp4
 *.mov
+!imagens/*.png
+!imagens/*.jpg
 
 # Arquivos pessoais
 PORTFOLIO.md

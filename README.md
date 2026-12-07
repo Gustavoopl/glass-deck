@@ -7,6 +7,8 @@ Um celular parado (no meu caso, um iPhone 8 Plus) vira um painel de atalhos para
 > © 2026 Gustavo Pinheiro de Lima. Todos os direitos reservados.
 > O código está aberto **para visualização e download para uso pessoal**. Veja a [LICENÇA](LICENSE) antes de reutilizar.
 
+![Painel do Glass Deck com nove botões de vidro](imagens/painel.png)
+
 ## O problema
 Painéis físicos como o Stream Deck são caros, e os apps de "controle remoto" pedem instalação nos dois lados, conta ou assinatura. A ideia foi reaproveitar um celular parado como painel de atalhos, com três regras:
 - **Zero instalação no celular**: só o navegador.
@@ -20,6 +22,15 @@ Painéis físicos como o Stream Deck são caros, e os apps de "controle remoto" 
 - **Editor no próprio celular:** troque o app, o nome, a cor e o ícone de cada botão (até por uma foto da galeria), e adicione ou remova botões. A grade se reorganiza sozinha.
 - **Tela de PIN** com teclado numérico próprio.
 - **Inicia sozinho com o Mac** e volta se cair.
+
+## Telas
+| Toque com confirmação | Editor no celular | Tela de PIN |
+|---|---|---|
+| ![Botão do Safari com borda verde e o aviso "Safari aberto"](imagens/toque.png) | ![Editor com nome, app, cor e ícone de cada botão](imagens/editor.png) | ![Tela de PIN com teclado numérico](imagens/pin.png) |
+
+**Em uso, ao lado do Mac:**
+
+![iPhone com o Glass Deck aberto, ao lado do MacBook](imagens/setup.jpg)
 
 ## Stack
 | Camada | Tecnologia |
