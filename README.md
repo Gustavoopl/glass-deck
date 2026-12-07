@@ -28,10 +28,6 @@ Painéis físicos como o Stream Deck são caros, e os apps de "controle remoto" 
 |---|---|---|
 | ![Botão do Safari com borda verde e o aviso "Safari aberto"](imagens/toque.png) | ![Editor com nome, app, cor e ícone de cada botão](imagens/editor.png) | ![Tela de PIN com teclado numérico](imagens/pin.png) |
 
-**Em uso, ao lado do Mac:**
-
-![iPhone com o Glass Deck aberto, ao lado do MacBook](imagens/setup.jpg)
-
 ## Stack
 | Camada | Tecnologia |
 |---|---|
